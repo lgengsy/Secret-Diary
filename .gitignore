@@ -1,0 +1,24 @@
+# Apple
+.DS_Store
+
+# Data
+images/
+proxyman_reqst/
+diary_data.json
+
+# Screenshots & Mockups
+*.jpg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Build & Portable
+SecretDiary_Portable/
+SecretDiary_Portable.zip
+
+# Logs
+*.log

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>我想说</title>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --text-primary: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --accent-color: #ff2d55;
+            --border-color: #e5e5ea;
+            --max-width: 680px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #ffffff;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.03);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 0.5px solid var(--border-color);
+        }
+
+        .btn-cancel {
+            font-size: 24px;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: #f2f2f7;
+        }
+
+        .btn-publish {
+            background: var(--accent-color);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 12px rgba(255, 45, 85, 0.2);
+            transition: all 0.2s;
+        }
+
+        .btn-publish:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(255, 45, 85, 0.3);
+        }
+
+        .btn-publish:disabled {
+            opacity: 0.5;
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .content-area {
+            padding: 30px 40px;
+            flex: 1;
+        }
+
+        @media (max-width: 480px) {
+            .content-area {
+                padding: 20px;
+            }
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            border: none;
+            resize: none;
+            font-size: 18px;
+            line-height: 1.6;
+            outline: none;
+            color: var(--text-primary);
+            margin-bottom: 30px;
+        }
+
+        textarea::placeholder {
+            color: #d1d1d6;
+        }
+
+        .image-uploader {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .image-item {
+            aspect-ratio: 1;
+            background: #f2f2f7;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .add-btn {
+            font-size: 36px;
+            color: #8e8e93;
+            cursor: pointer;
+            border: 2px dashed #d1d1d6;
+            background: transparent;
+            transition: all 0.2s;
+        }
+
+        .add-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            background: #fff1f3;
+        }
+
+        .remove-img {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+
+        .toolbar {
+            padding: 20px 40px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            border-top: 0.5px solid var(--border-color);
+            display: flex;
+            gap: 30px;
+            background: #fafafa;
+        }
+
+        .toolbar-icon {
+            font-size: 26px;
+            color: #8e8e93;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .toolbar-icon:hover {
+            color: var(--accent-color);
+        }
+
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="btn-cancel" onclick="history.back()">✕</div>
+            <div style="font-weight: 700; font-size: 18px;">我想说</div>
+            <button class="btn-publish" onclick="publish()">发布</button>
+        </header>
+
+        <div class="content-area">
+            <textarea id="diaryText" placeholder="此刻我想说"></textarea>
+
+            <div class="image-uploader" id="imageUploader">
+                <div class="image-item add-btn" onclick="triggerUpload()">
+                    <span>+</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <span class="toolbar-icon" title="添加图片" onclick="triggerUpload()">🖼️</span>
+            <span class="toolbar-icon" title="标记位置" onclick="alert('开发中')">📍</span>
+            <span class="toolbar-icon" title="心情" onclick="alert('开发中')">🏷️</span>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" class="hidden-input" accept="image/*" multiple onchange="handleFiles(event)">
+
+    <script src="./storage.js"></script>
+    <script>
+        let selectedFiles = [];
+
+        function triggerUpload() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFiles(event) {
+            const files = Array.from(event.target.files);
+            for (let file of files) {
+                if (selectedFiles.length < 9) {
+                    selectedFiles.push(file);
+                }
+            }
+            renderImages();
+        }
+
+        function renderImages() {
+            const container = document.getElementById('imageUploader');
+            container.innerHTML = '';
+
+            selectedFiles.forEach((file, index) => {
+                const div = document.createElement('div');
+                div.className = 'image-item';
+                div.innerHTML = `<div style="color:#8e8e93; font-size:10px">读取中...</div>`;
+                container.appendChild(div);
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    div.innerHTML = `
+                        <img src="${e.target.result}">
+                        <div class="remove-img" onclick="removeImage(${index})">✕</div>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            if (selectedFiles.length < 9) {
+                const addDiv = document.createElement('div');
+                addDiv.className = 'image-item add-btn';
+                addDiv.onclick = triggerUpload;
+                addDiv.innerHTML = '<span>+</span>';
+                container.appendChild(addDiv);
+            }
+        }
+
+        function removeImage(index) {
+            selectedFiles.splice(index, 1);
+            renderImages();
+        }
+
+        async function uploadFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        const response = await fetch('/upload', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image: e.target.result })
+                        });
+                        if (!response.ok) throw new Error('上传出错');
+                        const result = await response.json();
+                        resolve(result.url);
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function publish() {
+            const text = document.getElementById('diaryText').value;
+            if (!text.trim() && selectedFiles.length === 0) {
+                alert('写点什么或传张照片吧～');
+                return;
+            }
+
+            const btn = document.querySelector('.btn-publish');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
+
+            try {
+                const imageUrls = [];
+                for (const file of selectedFiles) {
+                    const url = await uploadFile(file);
+                    imageUrls.push(url);
+                }
+
+                const now = new Date();
+                const dateStr = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+                const newEntry = {
+                    id: Date.now().toString(),
+                    date: dateStr,
+                    text: text,
+                    images: imageUrls,
+                    thumbs_up: 0,
+                    comments: 0
+                };
+
+                await DiaryStorage.init();
+                DiaryStorage.saveEntry(newEntry);
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('Publish failed:', error);
+                alert('发布失败：' + error.message + '\n请确认后台程序（启动秘密日记.bat 或 app_server.py）是否已启动');
+                btn.disabled = false;
+                btn.textContent = '发布';
+            }
+        }
+    </script>
+</body>
+
+</html>

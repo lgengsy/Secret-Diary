@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>日记详情</title>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --text-primary: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --accent-color: #ff2d55;
+            --border-color: #e5e5ea;
+            --max-width: 680px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #ffffff;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.03);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            border-bottom: 0.5px solid var(--border-color);
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 26px;
+            padding: 4px 12px;
+            display: flex;
+            align-items: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .back-btn:hover {
+            background: #f2f2f7;
+        }
+
+        .header-title {
+            flex: 1;
+            text-align: center;
+            font-weight: 700;
+            font-size: 18px;
+            margin-right: 48px;
+        }
+
+        .detail-content {
+            flex: 1;
+            padding: 30px 40px;
+            background: #fff;
+        }
+
+        /* 移动端适配缩小间距 */
+        @media (max-width: 480px) {
+            .detail-content {
+                padding: 20px;
+            }
+        }
+
+        .date {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .text-body {
+            font-size: 18px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #1c1c1e;
+        }
+
+        .images-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .images-list img {
+            width: 100%;
+            border-radius: 16px;
+            background: #f2f2f7;
+            cursor: zoom-in;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s cubic-bezier(0.2, 0, 0.2, 1);
+        }
+
+        .images-list img:hover {
+            transform: scale(1.01);
+        }
+
+        .footer {
+            padding: 20px 40px;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            display: flex;
+            gap: 40px;
+            border-top: 0.5px solid #f2f2f7;
+            color: var(--text-secondary);
+            background: #fafafa;
+        }
+
+        .footer-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .footer-item:hover {
+            color: var(--accent-color);
+        }
+
+        /* Gallery */
+        .gallery-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .gallery-overlay.active {
+            display: flex;
+        }
+
+        .gallery-img {
+            max-width: 95%;
+            max-height: 90vh;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        .gallery-close {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: white;
+            font-size: 32px;
+            z-index: 1001;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .gallery-counter {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 16px;
+            font-weight: 300;
+        }
+
+        /* Gallery Nav Arrows */
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2001;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            user-select: none;
+        }
+
+        .gallery-nav:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-50%) scale(1.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .gallery-nav:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .gallery-nav.prev {
+            left: 40px;
+        }
+
+        .gallery-nav.next {
+            right: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-nav {
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+                background: rgba(0, 0, 0, 0.3);
+                bottom: 15vh;
+                top: auto;
+                transform: none;
+            }
+
+            .gallery-nav.prev {
+                left: 20px;
+                transform: none;
+            }
+
+            .gallery-nav.next {
+                right: 20px;
+                transform: none;
+            }
+
+            .gallery-nav:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <div class="nav-header">
+            <a href="index.html" class="back-btn">‹</a>
+            <div class="header-title">时光回顾</div>
+        </div>
+
+        <main class="detail-content" id="detailContainer">
+            <div style="text-align: center; padding: 100px 0; color: #8e8e93;">
+                正在翻开那一页...
+            </div>
+        </main>
+
+        <div class="footer" id="detailFooter"></div>
+    </div>
+
+    <div class="gallery-overlay" id="galleryOverlay" onclick="closeGallery()">
+        <div class="gallery-close">✕</div>
+        <div class="gallery-nav prev" onclick="prevImg(event)">‹</div>
+        <img class="gallery-img" id="galleryImg" src="" alt="Gallery Image" onclick="event.stopPropagation()">
+        <div class="gallery-nav next" onclick="nextImg(event)">›</div>
+        <div class="gallery-counter" id="galleryCounter">1 / 1</div>
+    </div>
+
+    <script src="./storage.js"></script>
+    <script>
+        let currentEntryId = new URLSearchParams(window.location.search).get('id');
+        let allEntries = [];
+        let currentIndex = -1;
+        let currentGalleryIndex = 0;
+        let currentEntryImages = [];
+
+        (async function init() {
+            if (window.DiaryStorage) {
+                await DiaryStorage.init();
+                allEntries = DiaryStorage.getEntries();
+                currentIndex = allEntries.findIndex(e => e.id == currentEntryId);
+                if (currentIndex === -1 && allEntries.length > 0) currentIndex = 0;
+                renderEntry(currentIndex);
+                setupSwipe();
+
+                // 特殊处理：如果是从相册点进来的查看详情
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('from') === 'gallery') {
+                    const imgIdx = params.get('imgIdx');
+                    // 修改返回按钮的行为
+                    const backBtn = document.querySelector('.back-btn');
+                    const returnPath = `index.html?openGalleryId=${currentEntryId}&openGalleryIdx=${imgIdx}`;
+                    backBtn.href = returnPath;
+
+                    // 增加 Esc 键返回预览
+                    document.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape' && window.currentReturnPath) {
+                            window.location.href = window.currentReturnPath;
+                        }
+                    });
+                }
+            }
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (!document.getElementById('galleryOverlay').classList.contains('active')) return;
+                if (e.key === 'ArrowLeft') prevImg(e);
+                if (e.key === 'ArrowRight') nextImg(e);
+                if (e.key === 'Escape') closeGallery();
+            });
+        })();
+
+        function prevImg(e) {
+            if (e) e.stopPropagation();
+            if (currentGalleryIndex > 0) {
+                currentGalleryIndex--;
+                updateGallery();
+            } else {
+                // 确保获取最新的 currentIndex
+                currentIndex = allEntries.findIndex(ent => ent.id == currentEntryId);
+
+                // 寻找上一篇有照片的日记
+                let found = false;
+                if (currentIndex !== -1) {
+                    for (let i = currentIndex - 1; i >= 0; i--) {
+                        if (allEntries[i].images && allEntries[i].images.length > 0) {
+                            currentIndex = i; // 更新全局索引
+                            currentEntryId = allEntries[i].id;
+                            currentEntryImages = allEntries[i].images;
+                            currentGalleryIndex = currentEntryImages.length - 1;
+                            renderEntry(currentIndex);
+                            updateGallery();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (!found) alert('已经是最新的照片了');
+            }
+        }
+
+        function nextImg(e) {
+            if (e) e.stopPropagation();
+            if (currentGalleryIndex < currentEntryImages.length - 1) {
+                currentGalleryIndex++;
+                updateGallery();
+            } else {
+                // 确保获取最新的 currentIndex
+                currentIndex = allEntries.findIndex(ent => ent.id == currentEntryId);
+
+                // 寻找下一篇有照片的日记
+                let found = false;
+                if (currentIndex !== -1) {
+                    for (let i = currentIndex + 1; i < allEntries.length; i++) {
+                        if (allEntries[i].images && allEntries[i].images.length > 0) {
+                            currentIndex = i; // 更新全局索引
+                            currentEntryId = allEntries[i].id;
+                            currentEntryImages = allEntries[i].images;
+                            currentGalleryIndex = 0;
+                            renderEntry(currentIndex);
+                            updateGallery();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (!found) alert('已经到最后一张照片了');
+            }
+        }
+        function renderEntry(index) {
+            if (index < 0 || index >= allEntries.length) return;
+
+            const entry = allEntries[index];
+            const container = document.getElementById('detailContainer');
+            const footer = document.getElementById('detailFooter');
+
+            const newUrl = `${window.location.pathname}?id=${entry.id}`;
+            window.history.replaceState({ path: newUrl }, '', newUrl);
+
+            // 更新当前日记ID，确保返回和切换逻辑正确
+            currentEntryId = entry.id;
+            currentEntryImages = entry.images || [];
+
+            // 如果是从相册模式进来的，动态更新返回按钮指向当前正在看的这篇日记
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('from') === 'gallery') {
+                const backBtn = document.querySelector('.back-btn');
+                const returnPath = `index.html?openGalleryId=${currentEntryId}&openGalleryIdx=0`;
+                backBtn.href = returnPath;
+
+                // 同时更新 Esc 监听对应的路径（简单的做法是重新绑定或使用全局变量）
+                window.currentReturnPath = returnPath;
+            }
+
+            container.innerHTML = `
+                <div class="date">${entry.date || ''}</div>
+                <div class="text-body">${escapeHtml(entry.text)}</div>
+                <div class="images-list">
+                    ${currentEntryImages.map((img, i) =>
+                `<img src="${img}" onclick="openGallery(${i})" alt="Image" loading="lazy">`
+            ).join('')}
+                </div>
+            `;
+
+            footer.innerHTML = `
+                <div class="footer-item">☀️ 赞 ${entry.thumbs_up || 0}</div>
+                <div class="footer-item">💬 评论 ${entry.comments || 0}</div>
+                <div class="footer-item">🔗 分享</div>
+            `;
+
+            window.scrollTo(0, 0);
+        }
+
+        function openGallery(index) {
+            currentGalleryIndex = index;
+            updateGallery();
+            document.getElementById('galleryOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeGallery() {
+            document.getElementById('galleryOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function updateGallery() {
+            const img = document.getElementById('galleryImg');
+            const counter = document.getElementById('galleryCounter');
+            img.src = currentEntryImages[currentGalleryIndex];
+            counter.textContent = `${currentGalleryIndex + 1} / ${currentEntryImages.length}`;
+        }
+
+        function setupSwipe() {
+            let startX = 0;
+            document.body.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+            document.body.addEventListener('touchend', e => {
+                const diffX = startX - e.changedTouches[0].clientX;
+                if (Math.abs(diffX) > 80) {
+                    if (diffX > 0 && currentIndex < allEntries.length - 1) {
+                        currentIndex++;
+                        renderEntry(currentIndex);
+                    } else if (diffX < 0 && currentIndex > 0) {
+                        currentIndex--;
+                        renderEntry(currentIndex);
+                    }
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+
+</html>

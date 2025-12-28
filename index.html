@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>日记</title>
+    <style id="flicker-shutter">
+        /* 防止恢复相册时的首屏闪烁 */
+        body.gallery-restoring .timeline {
+            opacity: 0;
+        }
+
+        body.gallery-restoring .header {
+            opacity: 0;
+        }
+    </style>
+    <script>
+        if (window.location.search.includes('openGalleryId')) {
+            document.documentElement.classList.add('gallery-restoring');
+            document.write('<style>.timeline, .header { opacity: 0 !important; transition: none !important; }</style>');
+        }
+    </script>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --text-primary: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --accent-color: #ff2d55;
+            --border-color: #e5e5ea;
+            --max-width: 680px;
+            /* PC端最大宽度 */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 响应式容器 */
+        .app-container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-color);
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.03);
+            /* 给大屏增加一点侧边阴影感 */
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 0.5px solid var(--border-color);
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 18px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .header-content:hover {
+            opacity: 0.7;
+        }
+
+        .header-avatar {
+            width: 40px;
+            /* 大一点 */
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            /* 白色边框 */
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            /* 明显的边界感 */
+            background: #fff;
+        }
+
+        .user-gender {
+            font-size: 14px;
+            margin-left: -4px;
+            margin-right: 4px;
+        }
+
+        .user-gender.male {
+            color: #007aff;
+        }
+
+        .user-gender.female {
+            color: #ff2d55;
+        }
+
+        .vip-tag {
+            color: var(--accent-color);
+            font-style: italic;
+            font-size: 12px;
+            font-weight: 800;
+            margin-left: -2px;
+        }
+
+        .header-actions {
+            position: absolute;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            font-size: 20px;
+            color: #333;
+        }
+
+        .header-actions span {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .header-actions span:hover {
+            transform: scale(1.1);
+        }
+
+        .timeline {
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        .entry-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .entry-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            position: relative;
+            /* 为下拉菜单定位 */
+        }
+
+        .entry-date {
+            color: var(--text-secondary);
+            font-size: 13px;
+            letter-spacing: 0.2px;
+        }
+
+        .entry-more {
+            color: #c7c7cc;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            transition: color 0.2s;
+        }
+
+        .entry-more:hover {
+            color: var(--text-primary);
+        }
+
+        /* Action Menu */
+        .action-menu {
+            position: absolute;
+            top: 30px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            z-index: 10;
+            display: none;
+            overflow: hidden;
+            border: 0.5px solid #eee;
+            animation: fadeIn 0.15s ease-out;
+        }
+
+        .action-menu.active {
+            display: block;
+        }
+
+        .action-item {
+            padding: 12px 20px;
+            font-size: 14px;
+            color: #ff3b30;
+            /* 删除通常用红色 */
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .action-item:hover {
+            background: #fff1f0;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .entry-content {
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            color: #2c2c2e;
+            white-space: pre-wrap;
+            cursor: pointer;
+            /* PC端可以展示更多内容，或者点击进入详情 */
+            display: -webkit-box;
+            -webkit-line-clamp: 5;
+            line-clamp: 5;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .image-grid {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .image-grid.count-1 {
+            grid-template-columns: 1fr;
+        }
+
+        .image-grid.count-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .image-grid.count-4 {
+            grid-template-columns: repeat(2, 1fr);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .image-grid.count-3,
+        .image-grid.count-5,
+        .image-grid.count-6,
+        .image-grid.count-7,
+        .image-grid.count-8,
+        .image-grid.count-9 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .image-grid img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            background: #f2f2f7;
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+
+        .image-grid img:hover {
+            filter: brightness(0.9);
+        }
+
+        .image-grid.count-1 img {
+            width: 100%;
+            aspect-ratio: auto;
+            max-height: 500px;
+            border-radius: 12px;
+        }
+
+        .entry-footer {
+            display: flex;
+            gap: 30px;
+            margin-top: 15px;
+            border-top: 0.5px solid #f2f2f7;
+            padding-top: 15px;
+        }
+
+        .stat-item {
+            color: var(--text-secondary);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .stat-item:hover {
+            color: var(--accent-color);
+        }
+
+        .stat-item i {
+            font-style: normal;
+            font-size: 18px;
+        }
+
+        .fab {
+            position: absolute;
+            bottom: 40px;
+            right: 30px;
+            width: 56px;
+            height: 56px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            box-shadow: 0 4px 16px rgba(255, 45, 85, 0.4);
+            z-index: 100;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            background: #ff1a4a;
+        }
+
+        /* 针对大屏幕，让FAB固定在容器右侧 */
+        @media (min-width: 720px) {
+            .fab {
+                position: fixed;
+                left: calc(50% + (var(--max-width) / 2) + 20px);
+                bottom: 40px;
+                right: auto;
+            }
+        }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            /* PC端居中 */
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            animation: zoomIn 0.3s cubic-bezier(0.12, 0.4, 0.29, 1.46);
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 20px;
+            color: #8e8e93;
+            cursor: pointer;
+        }
+
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .avatar-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            background: #f2f2f7;
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.05);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--accent-color);
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(255, 45, 85, 0.2);
+        }
+
+        .gender-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .gender-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            background: #f2f2f7;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .gender-btn.selected {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(255, 45, 85, 0.2);
+        }
+
+        /* Gallery */
+        .gallery-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(15px);
+            user-select: none;
+        }
+
+        .gallery-modal.active {
+            display: flex;
+        }
+
+        .gallery-close {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            padding: 10px;
+            z-index: 10;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .gallery-close:hover {
+            opacity: 1;
+        }
+
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2001;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gallery-nav:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-50%) scale(1.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .gallery-nav:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .gallery-nav.prev {
+            left: 40px;
+        }
+
+        .gallery-nav.next {
+            right: 40px;
+        }
+
+        .view-post-btn {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 2002;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.5px;
+        }
+
+        .view-post-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-50%) translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .view-post-btn:active {
+            transform: translateX(-50%) translateY(0) scale(0.96);
+        }
+
+        .gallery-counter {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 16px;
+            font-weight: 400;
+            opacity: 0.8;
+            letter-spacing: 1px;
+            z-index: 10;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-nav {
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+                background: rgba(0, 0, 0, 0.3);
+                bottom: 15vh;
+                top: auto;
+                transform: none;
+            }
+
+            .gallery-nav.prev {
+                left: 20px;
+                transform: none;
+            }
+
+            .gallery-nav.next {
+                right: 20px;
+                transform: none;
+            }
+
+            .gallery-nav:hover {
+                transform: none;
+            }
+
+            /* 移动端靠手势 */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content" onclick="openSettings()">
+                <img id="userAvatar" src="" alt="Avatar" class="header-avatar">
+                <span id="userName">载入中...</span>
+                <span id="userGender" class="user-gender"></span>
+                <span class="vip-tag">VIP</span>
+            </div>
+            <div class="header-actions">
+                <span onclick="alert('搜索功能开发中')">🔍</span>
+                <span onclick="openSettings()">⚙️</span>
+            </div>
+        </header>
+
+        <main class="timeline" id="timeline">
+            <div style="text-align: center; padding: 100px 0; color: #8e8e93;">
+                <div style="font-size: 40px; margin-bottom: 20px;">📖</div>
+                正在打开日记本...
+            </div>
+        </main>
+
+        <div class="fab" onclick="goToPublish()">+</div>
+    </div>
+
+    <!-- Personal Settings Modal -->
+    <div id="settingsModal" class="modal" onclick="closeModal(event, 'settingsModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="close-modal" onclick="document.getElementById('settingsModal').classList.remove('active')">✕
+            </div>
+            <div class="modal-title">个人空间设置</div>
+
+            <div style="margin-bottom: 12px; font-weight: 600; font-size: 15px; color: #666;">我的昵称</div>
+            <input type="text" id="nameInput" placeholder="输入你的名字..."
+                style="width: 100%; padding: 14px; border: 1.5px solid #eee; border-radius: 12px; box-sizing: border-box; margin-bottom: 24px; font-size: 16px; outline: none; transition: border-color 0.2s;">
+
+            <div style="margin-bottom: 12px; font-weight: 600; font-size: 15px; color: #666;">性别标识</div>
+            <div class="gender-options">
+                <div id="genderMale" class="gender-btn" onclick="setGender('male')">男生 ♂</div>
+                <div id="genderFemale" class="gender-btn" onclick="setGender('female')">女生 ♀</div>
+            </div>
+
+            <div style="margin-bottom: 12px; font-weight: 600; font-size: 15px; color: #666;">个性头像 (点击切换)</div>
+            <div class="avatar-grid" id="avatarGrid"></div>
+
+            <button onclick="saveSettings()"
+                style="margin-top: 30px; width: 100%; padding: 16px; border-radius: 14px; border: none; background: var(--accent-color); color: white; font-weight: 600; font-size: 17px; cursor: pointer; box-shadow: 0 4px 12px rgba(255,45,85,0.3);">保存变更</button>
+        </div>
+    </div>
+
+    <!-- Gallery Overlay -->
+    <div id="galleryModal" class="gallery-modal" onclick="closeGallery()">
+        <span class="gallery-close">✕</span>
+        <div id="galleryCounter" class="gallery-counter">1 / 1</div>
+        <div class="gallery-nav prev" onclick="prevImg(event)">‹</div>
+        <img id="galleryImg"
+            style="max-width: 90%; max-height: 80vh; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);"
+            src="" alt="Gallery" onclick="event.stopPropagation()">
+        <div class="gallery-nav next" onclick="nextImg(event)">›</div>
+        <div class="view-post-btn" onclick="jumpToDetailFromGallery(event)">
+            <span>查看原动态</span>
+            <span style="font-size: 14px; opacity: 0.8; margin-left: 2px;">›</span>
+        </div>
+    </div>
+
+    <script src="./storage.js"></script>
+    <script>
+        let allEntries = [];
+        let currentEntryId = null; // Track current diary entry in gallery
+        let currentGalleryEntries = [];
+        let currentGalleryIndex = 0;
+
+        (async function init() {
+            if (window.DiaryStorage) {
+                await DiaryStorage.init();
+                loadSettings();
+                allEntries = DiaryStorage.getEntries();
+                renderEntries(allEntries);
+                initAvatarGrid();
+
+                // 检查是否需要恢复相册（从详情页返回特殊处理）
+                const params = new URLSearchParams(window.location.search);
+                const openGalleryId = params.get('openGalleryId');
+                const openGalleryIdx = params.get('openGalleryIdx');
+                if (openGalleryId) {
+                    // 立即呼起，减少等待感
+                    openGallery(openGalleryId, parseInt(openGalleryIdx || 0));
+
+                    // 渐显背景，减少视觉干扰
+                    setTimeout(() => {
+                        document.body.style.transition = 'opacity 0.3s';
+                        document.body.style.opacity = '1';
+                        // 移除临时样式
+                        const style = document.querySelector('style[src=""]'); // Placeholder if needed
+                        window.history.replaceState({}, '', window.location.pathname); // 清理URL参数
+                    }, 300);
+                } else {
+                    // 恢复滚动高度 (只有非恢复相册模式下才恢复滚动，相册会自动定位)
+                    const savedScrollPos = sessionStorage.getItem('last_scroll_pos');
+                    if (savedScrollPos) {
+                        setTimeout(() => {
+                            window.scrollTo({
+                                top: parseInt(savedScrollPos),
+                                behavior: 'instant'
+                            });
+                            sessionStorage.removeItem('last_scroll_pos');
+                        }, 50);
+                    }
+                }
+            }
+            // ... rest of keyboard logic
+
+            // Keyboard navigation for gallery
+            document.addEventListener('keydown', (e) => {
+                if (!document.getElementById('galleryModal').classList.contains('active')) return;
+                if (e.key === 'ArrowLeft') prevImg(e);
+                if (e.key === 'ArrowRight') nextImg(e);
+                if (e.key === 'Escape') closeGallery();
+            });
+
+            // 监听输入聚焦效果
+            const nameInput = document.getElementById('nameInput');
+            if (nameInput) {
+                nameInput.onfocus = () => nameInput.style.borderColor = 'var(--accent-color)';
+                nameInput.onblur = () => nameInput.style.borderColor = '#eee';
+            }
+        })();
+
+        function prevImg(e) {
+            if (e) e.stopPropagation();
+            if (currentGalleryIndex > 0) {
+                currentGalleryIndex--;
+                updateGallery();
+            } else {
+                // 寻找上一篇有照片的日记
+                const currentIndex = allEntries.findIndex(ent => ent.id == currentEntryId);
+                let found = false;
+                if (currentIndex !== -1) {
+                    for (let i = currentIndex - 1; i >= 0; i--) {
+                        if (allEntries[i].images && allEntries[i].images.length > 0) {
+                            currentEntryId = allEntries[i].id;
+                            currentGalleryEntries = allEntries[i].images;
+                            currentGalleryIndex = currentGalleryEntries.length - 1;
+                            updateGallery();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (!found) alert('已经是最新的照片了');
+            }
+        }
+
+        function nextImg(e) {
+            if (e) e.stopPropagation();
+            if (currentGalleryIndex < currentGalleryEntries.length - 1) {
+                currentGalleryIndex++;
+                updateGallery();
+            } else {
+                // 寻找下一篇有照片的日记
+                const currentIndex = allEntries.findIndex(ent => ent.id == currentEntryId);
+                let found = false;
+                if (currentIndex !== -1) {
+                    for (let i = currentIndex + 1; i < allEntries.length; i++) {
+                        if (allEntries[i].images && allEntries[i].images.length > 0) {
+                            currentEntryId = allEntries[i].id;
+                            currentGalleryEntries = allEntries[i].images;
+                            currentGalleryIndex = 0;
+                            updateGallery();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (!found) alert('已经到最后一张照片了');
+            }
+        }
+
+        function loadSettings() {
+            const s = DiaryStorage.getSettings();
+            document.title = s.title || '私人日记';
+            document.getElementById('userAvatar').src = s.avatar;
+            document.getElementById('userName').textContent = s.username;
+            document.getElementById('nameInput').value = s.username;
+
+            const genderEl = document.getElementById('userGender');
+            if (s.gender === 'female') {
+                genderEl.textContent = '♀';
+                genderEl.className = 'user-gender female';
+            } else {
+                genderEl.textContent = '♂';
+                genderEl.className = 'user-gender male';
+            }
+
+            updateGenderUI(s.gender);
+        }
+
+        function updateGenderUI(gender) {
+            document.getElementById('genderMale').classList.toggle('selected', gender === 'male');
+            document.getElementById('genderFemale').classList.toggle('selected', gender === 'female');
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeModal(e, id) {
+            if (e && e.target !== e.currentTarget) return;
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function setGender(gender) {
+            updateGenderUI(gender);
+            initAvatarGrid(gender); // 切换性别时同步切换头像池
+        }
+
+        function initAvatarGrid(gender) {
+            const grid = document.getElementById('avatarGrid');
+            grid.innerHTML = '';
+            const s = DiaryStorage.getSettings();
+
+            // 使用当前选中的性别，如果没有传入则取设置里的
+            const activeGender = gender || s.gender || 'male';
+
+            // 展示12个可选头像
+            for (let i = 1; i <= 12; i++) {
+                const color = activeGender === 'male' ? 'b6e3f4' : 'ffdfbf';
+                const url = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${activeGender}${i}&backgroundColor=${color}`;
+                const img = document.createElement('img');
+                img.src = url;
+                img.className = 'avatar-option';
+
+                // 如果是当前正在使用的头像，或者切换性别后默认选第一个
+                if (s.avatar === url || (gender && i === 1)) {
+                    img.classList.add('selected');
+                }
+
+                img.onclick = () => {
+                    document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+                    img.classList.add('selected');
+                };
+                grid.appendChild(img);
+            }
+
+            // 兜底：如果还是没选中任何一个，选第一个
+            if (!grid.querySelector('.avatar-option.selected')) {
+                grid.querySelector('.avatar-option')?.classList.add('selected');
+            }
+        }
+
+        function saveSettings() {
+            const newName = document.getElementById('nameInput').value.trim();
+            const selectedAvatarEl = document.querySelector('.avatar-option.selected');
+            const gender = document.getElementById('genderMale').classList.contains('selected') ? 'male' : 'female';
+
+            if (!selectedAvatarEl) {
+                alert('请先选择一个头像');
+                return;
+            }
+
+            if (newName) {
+                DiaryStorage.updateSettings({
+                    username: newName,
+                    title: newName,
+                    avatar: selectedAvatarEl.src,
+                    gender: gender
+                });
+                loadSettings();
+                document.getElementById('settingsModal').classList.remove('active');
+            }
+        }
+
+        function renderEntries(entries) {
+            const container = document.getElementById('timeline');
+            if (entries.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 100px 0; color: #8e8e93;">
+                         <div style="font-size: 40px; margin-bottom: 20px;">📝</div>
+                         还没有写过日记哦，点击右下角开始。
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(entry => {
+                const images = entry.images || [];
+                const imgCount = images.length;
+                let gridClass = `count-${Math.min(imgCount, 9)}`;
+
+                return `
+                    <div class="entry-card" id="entry-${entry.id}">
+                        <div class="entry-header">
+                            <span class="entry-date">${entry.date || ''}</span>
+                            <span class="entry-more" onclick="toggleActionMenu(event, '${entry.id}')">···</span>
+                            <div id="menu-${entry.id}" class="action-menu">
+                                <div class="action-item" onclick="confirmDelete(event, '${entry.id}')">确认删除</div>
+                            </div>
+                        </div>
+                        <div class="entry-content" onclick="goToDetail('${entry.id}')">${escapeHtml(entry.text)}</div>
+                        ${imgCount > 0 ? `
+                            <div class="image-grid ${gridClass}">
+                                ${images.slice(0, 9).map((url, idx) => `
+                                    <img src="${url}" alt="Image" onclick="openGallery('${entry.id}', ${idx})">
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="entry-footer">
+                            <div class="stat-item"><i>☀️</i> ${entry.thumbs_up || 0}</div>
+                            <div class="stat-item"><i>💬</i> ${entry.comments || 0}</div>
+                            <div class="stat-item"><i>🔗</i></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleActionMenu(e, id) {
+            e.stopPropagation();
+            const allMenus = document.querySelectorAll('.action-menu');
+            const targetMenu = document.getElementById(`menu-${id}`);
+
+            // Close others
+            allMenus.forEach(m => {
+                if (m !== targetMenu) m.classList.remove('active');
+            });
+
+            targetMenu.classList.toggle('active');
+        }
+
+        // Close menu when clicking elsewhere
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.action-menu').forEach(m => m.classList.remove('active'));
+        });
+
+        async function confirmDelete(e, id) {
+            e.stopPropagation();
+            if (confirm('确定要删除这篇日记吗？此操作不可撤销。')) {
+                allEntries = DiaryStorage.deleteEntry(id);
+                renderEntries(allEntries);
+            }
+        }
+
+        function goToDetail(id) {
+            sessionStorage.setItem('last_scroll_pos', window.scrollY);
+            window.location.href = `detail.html?id=${id}`;
+        }
+        function goToPublish() { window.location.href = 'publish.html'; }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openGallery(entryId, index) {
+            const entry = allEntries.find(e => e.id == entryId);
+            if (!entry || !entry.images) return;
+            currentEntryId = entryId; // 重要：记录当前日记ID，用于跨日记跳转
+            currentGalleryEntries = entry.images;
+            currentGalleryIndex = index;
+            updateGallery();
+            document.getElementById('galleryModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeGallery() {
+            document.getElementById('galleryModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function updateGallery() {
+            const img = document.getElementById('galleryImg');
+            const counter = document.getElementById('galleryCounter');
+            img.src = currentGalleryEntries[currentGalleryIndex];
+            counter.textContent = `${currentGalleryIndex + 1} / ${currentGalleryEntries.length}`;
+        }
+        function jumpToDetailFromGallery(e) {
+            if (e) e.stopPropagation();
+            // 在跳转之前，由于已经在相册中，我们记录当前正在看哪张图，哪篇日记
+            window.location.href = `detail.html?id=${currentEntryId}&from=gallery&imgIdx=${currentGalleryIndex}`;
+        }
+    </script>
+</body>
+
+</html>
