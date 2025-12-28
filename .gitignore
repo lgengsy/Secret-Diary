@@ -2,9 +2,8 @@
 .DS_Store
 
 # Data
-images/
 proxyman_reqst/
-diary_data.json
+
 
 # Screenshots & Mockups
 *.jpg
