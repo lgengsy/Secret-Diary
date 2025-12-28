@@ -1,4 +1,5 @@
 
+// Product: Secret Diary Storage Engine (Serverless Edition)
 const STORAGE_KEY = 'diary_app_data';
 const SETTINGS_KEY = 'diary_app_settings';
 
